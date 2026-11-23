@@ -1,17 +1,16 @@
 """
-WhatsApp Mess Menu Bot — Strictly for Your "Mess Menu" WhatsApp Group (v4)
+WhatsApp Mess Menu Bot — Strictly for Your "Mess Menu" WhatsApp Group (v5)
 ==========================================================================
 Built for BITSoM - Kamba Weekly Mess Menu:
-• Pre-loaded with this week's menu (16/11/26 to 22/11/26) so it works immediately!
+• Memory-Safe Excel Parser (read_only=True streaming) — prevents Render 512 MB
+  Out-Of-Memory crashes & QR-code resets when uploading weekly `.xlsx` files.
+• Backup Web Uploader on the `.onrender.com` dashboard in addition to WhatsApp upload.
 • Dynamic Section & Row Detector:
-    - Scans the entire Excel workbook across all sheets and automatically selects
-      the latest week's worksheet.
+    - Scans all worksheets and selects the latest week's tab.
     - Dynamically locates Breakfast, Lunch, Snacks, Dinner, Food Trotters,
-      Bowled Over, and Perfect Jodi regardless of which row numbers they are on
-      or minor spelling/header variations (e.g. "Food Trottrers", "Perfect Jodi (Dinner)").
+      Bowled Over, and Perfect Jodi regardless of row numbers or minor typos.
     - ALWAYS attaches Food Trotters & Bowled Over to LUNCH, and Perfect Jodi to DINNER.
-• STRICTLY & EXCLUSIVELY operates inside the WhatsApp group named "Mess Menu"
-  (never messages your personal "You" chat or any other chat/group).
+• STRICTLY & EXCLUSIVELY operates inside the WhatsApp group named "Mess Menu".
 • Automatically posts to the "Mess Menu" group in IST:
     - 06:00 AM : Breakfast
     - 11:00 AM : Lunch (including Bowled Over & Food Trotters)
@@ -22,7 +21,11 @@ Built for BITSoM - Kamba Weekly Mess Menu:
 
 import argparse
 import base64
+from email.parser import BytesParser
+from email.policy import default as email_default_policy
+import gc
 import html
+import io
 import json
 import logging
 import os
@@ -991,7 +994,7 @@ def add_bridge_log(entry: str):
 
 
 # ---------------------------------------------------------------------------
-# Dynamic Excel Menu Parser (Row-Order Independent & Multi-Sheet Aware)
+# Dynamic Memory-Safe Excel Menu Parser (read_only=True Streaming)
 # ---------------------------------------------------------------------------
 def normalize_day_name(raw_cell: str) -> str:
     if not raw_cell:
@@ -1074,8 +1077,23 @@ def is_menu_outdated(menu_data: dict, today_date: date) -> bool:
 
 
 def _parse_single_worksheet(sheet) -> dict | None:
-    """Parses a single worksheet dynamically regardless of row positions."""
-    rows = list(sheet.iter_rows(values_only=True))
+    """
+    Streams rows from a worksheet (works with read_only=True) and caps blank
+    trailing rows so bloated Excel files never exhaust Render's 512 MB RAM.
+    """
+    rows = []
+    empty_streak = 0
+    for row_idx, r in enumerate(sheet.iter_rows(min_row=1, max_row=150, max_col=12, values_only=True)):
+        if r and any(cell is not None and str(cell).strip() != "" for cell in r[:10]):
+            rows.append(r[:10])
+            empty_streak = 0
+        else:
+            rows.append(())
+            empty_streak += 1
+            # Stop early if we already read the menu and hit 20 consecutive blank rows
+            if row_idx > 25 and empty_streak >= 20:
+                break
+
     if not rows:
         return None
 
@@ -1227,21 +1245,24 @@ def _parse_single_worksheet(sheet) -> dict | None:
 
 def parse_menu_excel(file_path: str) -> dict:
     """
-    Scans all worksheets in the uploaded Excel workbook and automatically selects
-    the worksheet with the latest/current week's dates.
+    Streams all worksheets in read_only=True mode (constant low RAM) and selects
+    the worksheet with the newest week's dates.
     """
-    wb = openpyxl.load_workbook(file_path, data_only=True)
-    candidates = []
-    for idx, name in enumerate(wb.sheetnames):
-        parsed = _parse_single_worksheet(wb[name])
-        if parsed is not None:
-            parsed["sheet_index"] = idx
-            candidates.append(parsed)
+    wb = openpyxl.load_workbook(file_path, read_only=True, data_only=True)
+    try:
+        candidates = []
+        for idx, name in enumerate(wb.sheetnames):
+            parsed = _parse_single_worksheet(wb[name])
+            if parsed is not None:
+                parsed["sheet_index"] = idx
+                candidates.append(parsed)
+    finally:
+        wb.close()
+        gc.collect()
 
     if not candidates:
         raise ValueError("Could not find a valid Monday–Sunday menu table in the Excel file.")
 
-    # Pick the worksheet with the newest dates (or the last sheet in the workbook if dates are unparsed)
     best = max(candidates, key=lambda c: (c["max_date"], c["sheet_index"]))
     return {
         "dates": best["dates"],
@@ -1302,7 +1323,6 @@ def format_meal_message(menu_data: dict, day_key: str, meal_type: str) -> str:
             items_str = " | ".join(grouped[category])
             lines.append(f"• *{category}:* {items_str}")
 
-    # Always include Bowled Over & Food Trotters in Lunch (wherever they appeared in the sheet)
     if meal_type == "lunch":
         if INCLUDE_BOWLED_OVER_IN_LUNCH:
             bo_items = [
@@ -1328,7 +1348,6 @@ def format_meal_message(menu_data: dict, day_key: str, meal_type: str) -> str:
             else:
                 lines.append("  _None today_")
 
-    # Always include Perfect Jodi in Dinner (wherever it appeared in the sheet)
     if meal_type == "dinner" and INCLUDE_PERFECT_JODI_IN_DINNER:
         pj_items = [
             item for item in day_meals.get("perfect_jodi", [])
@@ -1487,7 +1506,7 @@ def scheduler_loop():
 
 
 # ---------------------------------------------------------------------------
-# Auto-Generated Node.js Baileys QR-Code Bridge (v4 - Strictly "Mess Menu" Group)
+# Auto-Generated Node.js Baileys QR-Code Bridge (v5 - Memory-Safe Excel Upload)
 # ---------------------------------------------------------------------------
 NODE_BRIDGE_SCRIPT = r"""
 const {
@@ -1512,6 +1531,13 @@ let messMenuGroupTitle = null;
 let activeSock = null;
 let isConnected = false;
 let isSendingOutbox = false;
+
+function trackProcessedMsgId(id) {
+    if (processedMsgIds.size > 400) {
+        processedMsgIds.clear();
+    }
+    processedMsgIds.add(id);
+}
 
 function postToPython(path, payload) {
     return new Promise((resolve) => {
@@ -1566,11 +1592,6 @@ function unwrapMessage(m) {
     return m;
 }
 
-function stripJidUser(jid) {
-    if (!jid) return '';
-    return String(jid).split('@')[0].split(':')[0];
-}
-
 function extractTimestampSeconds(ts) {
     if (!ts) return 0;
     if (typeof ts === 'number') return ts;
@@ -1584,7 +1605,6 @@ function isTargetGroupName(subject) {
     return String(subject).trim().toLowerCase() === TARGET_GROUP_NAME;
 }
 
-// Scans all WhatsApp groups the user is in to find the one named "Mess Menu"
 async function discoverMessMenuGroup(sock) {
     try {
         const groups = await withTimeout(sock.groupFetchAllParticipating(), 15000, 'groupFetchAllParticipating');
@@ -1611,7 +1631,6 @@ async function discoverMessMenuGroup(sock) {
     return messMenuGroupJid;
 }
 
-// Checks whether a given group JID is the "Mess Menu" group
 async function isMessMenuGroupJid(sock, remoteJid) {
     if (!remoteJid || !remoteJid.endsWith('@g.us')) return false;
     if (messMenuGroupJid && remoteJid === messMenuGroupJid) return true;
@@ -1642,7 +1661,6 @@ async function isMessMenuGroupJid(sock, remoteJid) {
     return false;
 }
 
-// Sends a message strictly and exclusively to the "Mess Menu" group
 async function sendToMessMenuGroup(text) {
     if (!activeSock || !isConnected) {
         throw new Error('WhatsApp socket is not connected right now');
@@ -1665,7 +1683,6 @@ async function sendToMessMenuGroup(text) {
     return (messMenuGroupTitle || 'Mess Menu') + ' (' + messMenuGroupJid + ')';
 }
 
-// Single global outbox poller (never duplicated across reconnects)
 setInterval(async () => {
     if (!isConnected || !activeSock || isSendingOutbox) return;
     isSendingOutbox = true;
@@ -1729,7 +1746,8 @@ async function startWhatsApp() {
             await postToPython('/internal/status', { connected: false, qr_data_url: qrUrl });
         }
         if (connection === 'open') {
-            const currentPhone = stripJidUser(sock.user?.id || state.creds?.me?.id);
+            const rawId = String(sock.user?.id || state.creds?.me?.id || '');
+            const currentPhone = rawId.split('@')[0].split(':')[0];
             const myJid = currentPhone + '@s.whatsapp.net';
             isConnected = true;
             console.log('✅ Connected to WhatsApp:', myJid);
@@ -1738,7 +1756,6 @@ async function startWhatsApp() {
                 qr_data_url: null,
                 self_jid: myJid,
             });
-            // Automatically scan groups for "Mess Menu"
             await discoverMessMenuGroup(sock);
         }
         if (connection === 'close') {
@@ -1753,7 +1770,6 @@ async function startWhatsApp() {
         }
     });
 
-    // Detect if user creates or renames a group to "Mess Menu"
     sock.ev.on('groups.upsert', async (newGroups) => {
         for (const g of (newGroups || [])) {
             if (g && g.id && g.subject) {
@@ -1788,7 +1804,6 @@ async function startWhatsApp() {
         }
     });
 
-    // Listen ONLY for messages & Excel files inside the "Mess Menu" group
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
         if (type !== 'notify' && type !== 'append') return;
 
@@ -1798,16 +1813,13 @@ async function startWhatsApp() {
                 const msgId = msg.key.id;
                 if (!msgId || processedMsgIds.has(msgId)) continue;
 
-                // Ignore old history messages (> 120 seconds old)
                 const msgTs = extractTimestampSeconds(msg.messageTimestamp);
                 const nowSec = Math.floor(Date.now() / 1000);
                 if (msgTs > 0 && (nowSec - msgTs) > 120) continue;
 
                 const remoteJid = msg.key.remoteJid || '';
-                // STRICT FILTER: Ignore all non-group chats (never reply to personal/self chats)
                 if (!remoteJid.endsWith('@g.us')) continue;
 
-                // STRICT FILTER: Only respond if the group is named "Mess Menu"
                 const isTargetGroup = await isMessMenuGroupJid(sock, remoteJid);
                 if (!isTargetGroup) continue;
 
@@ -1822,19 +1834,33 @@ async function startWhatsApp() {
                     ''
                 ).trim();
 
-                // Ignore the bot's own replies (prefixed with zero-width space \u200B)
                 if (text.startsWith('\u200B')) {
-                    processedMsgIds.add(msgId);
+                    trackProcessedMsgId(msgId);
                     continue;
                 }
 
-                processedMsgIds.add(msgId);
+                trackProcessedMsgId(msgId);
 
                 // 1. Check if an Excel (.xlsx) document was dropped into the "Mess Menu" group
                 const doc = content.documentMessage;
                 if (doc && (doc.fileName?.endsWith('.xlsx') || doc.mimetype?.includes('spreadsheet') || doc.mimetype?.includes('excel'))) {
-                    logToPython('📥 Downloading uploaded Excel file from "Mess Menu" group...');
-                    const buffer = await downloadMediaMessage(msg, 'buffer', {});
+                    const fileLen = Number(doc.fileLength || 0);
+                    if (fileLen > 8 * 1024 * 1024) {
+                        await sock.sendMessage(remoteJid, { text: '\u200B❌ Excel file is too large (> 8 MB).' });
+                        continue;
+                    }
+                    logToPython('📥 Downloading Excel file "' + (doc.fileName || 'menu.xlsx') + '"...');
+                    const msgForDownload = { key: msg.key, message: content };
+                    const buffer = await withTimeout(
+                        downloadMediaMessage(
+                            msgForDownload,
+                            'buffer',
+                            {},
+                            { logger: silentLogger, reuploadRequest: sock.updateMediaMessage }
+                        ),
+                        25000,
+                        'downloadMediaMessage'
+                    );
                     const res = await postToPython('/internal/upload_xlsx', {
                         filename: doc.fileName || 'menu.xlsx',
                         b64: buffer.toString('base64'),
@@ -1891,13 +1917,33 @@ def start_node_qr_bridge():
 
     while True:
         logger.info("Starting WhatsApp QR-Code Bridge process...")
-        add_bridge_log("🚀 Starting WhatsApp QR bridge process (v4 — Dynamic Parser + 'Mess Menu' Group)...")
-        proc = subprocess.Popen(["node", "wa_bridge.js"])
+        add_bridge_log("🚀 Starting WhatsApp QR bridge process (v5 — Memory-Safe Excel + 'Mess Menu' Group)...")
+        # Cap Node V8 heap to 220 MB so Render's 512 MB container never OOM-crashes
+        proc = subprocess.Popen(["node", "--max-old-space-size=220", "wa_bridge.js"])
         exit_code = proc.wait()
         with STATE_LOCK:
             BRIDGE_STATE["connected"] = False
         add_bridge_log(f"⚠️ WhatsApp bridge exited (code {exit_code}), restarting in 3s...")
         time.sleep(3)
+
+
+def save_and_validate_excel_bytes(raw_bytes: bytes) -> tuple[bool, str]:
+    """Validates an uploaded .xlsx in a temp file before replacing current_menu.xlsx."""
+    tmp_path = MENU_FILE_PATH + ".tmp"
+    with open(tmp_path, "wb") as f:
+        f.write(raw_bytes)
+    try:
+        menu_data = parse_menu_excel(tmp_path)
+        shutil.move(tmp_path, MENU_FILE_PATH)
+        dates_info = ", ".join(
+            f"{d[:3].title()}: {menu_data['dates'].get(d, 'N/A')}"
+            for d in DAYS_ORDER if d in menu_data.get("dates", {})
+        )
+        return True, dates_info or "Mon–Sun"
+    except Exception as exc:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        return False, str(exc)
 
 
 # ---------------------------------------------------------------------------
@@ -1943,12 +1989,25 @@ class BotWebServer(BaseHTTPRequestHandler):
             outbox_count = len(BRIDGE_STATE["outbox"])
 
         logs_html = html.escape("\n".join(logs_list)) if logs_list else "No messages processed yet."
-        sent_banner = (
-            '<div style="background:#dbeafe;color:#1e40af;padding:12px;border-radius:8px;margin-bottom:16px;">'
-            '📨 <b>Test message queued for "Mess Menu" group!</b> Watch the Activity Log below (refresh in 5 seconds) to see delivery confirmation.'
-            '</div>'
-            if "sent=1" in self.path else ""
-        )
+        banner = ""
+        if "sent=1" in self.path:
+            banner = (
+                '<div style="background:#dbeafe;color:#1e40af;padding:12px;border-radius:8px;margin-bottom:16px;">'
+                '📨 <b>Test message queued for "Mess Menu" group!</b> Watch the Activity Log below (refresh in 5 seconds) to see delivery confirmation.'
+                '</div>'
+            )
+        elif "uploaded=1" in self.path:
+            banner = (
+                '<div style="background:#dcfce7;color:#166534;padding:12px;border-radius:8px;margin-bottom:16px;">'
+                '✅ <b>Weekly Excel menu updated from dashboard!</b> Today\'s preview below is now refreshed.'
+                '</div>'
+            )
+        elif "upload_err=1" in self.path:
+            banner = (
+                '<div style="background:#fee2e2;color:#991b1b;padding:12px;border-radius:8px;margin-bottom:16px;">'
+                '❌ <b>Could not read that file.</b> Please make sure it is a valid <code>.xlsx</code> Excel menu file.'
+                '</div>'
+            )
 
         if connected:
             group_badge = (
@@ -1958,7 +2017,7 @@ class BotWebServer(BaseHTTPRequestHandler):
             )
             status_html = f"""
             <div style="background:#dcfce7;color:#166534;padding:16px;border-radius:10px;margin-bottom:20px;">
-                <strong>🟢 Connected to WhatsApp! (v4 — Dynamic Parser + "Mess Menu" Group)</strong> ({html.escape(self_jid)})<br>
+                <strong>🟢 Connected to WhatsApp! (v5 — Memory-Safe + "Mess Menu" Group)</strong> ({html.escape(self_jid)})<br>
                 {group_badge}<br>
                 <small><b>Pending in Outbox: {outbox_count}</b></small><br><br>
                 Open your <b>"Mess Menu"</b> WhatsApp group and text <code>menu</code>, <code>breakfast</code>, <code>lunch</code>, <code>snacks</code>, <code>dinner</code>, or <code>next</code>!<br><br>
@@ -1987,21 +2046,28 @@ class BotWebServer(BaseHTTPRequestHandler):
 <html>
 <head>
     <meta charset="utf-8">
-    <title>BITSoM Mess Menu WhatsApp Bot (v4)</title>
+    <title>BITSoM Mess Menu WhatsApp Bot (v5)</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
         body {{ font-family: system-ui, -apple-system, sans-serif; max-width: 680px; margin: 30px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }}
         .card {{ background: #fff; padding: 24px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 20px; }}
         pre {{ background: #f1f5f9; padding: 16px; border-radius: 10px; white-space: pre-wrap; font-size: 14px; line-height: 1.5; }}
         code {{ background: #e2e8f0; padding: 2px 6px; border-radius: 4px; }}
+        .btn {{ background:#0284c7; color:#fff; border:none; padding:10px 16px; border-radius:8px; font-weight:600; cursor:pointer; }}
     </style>
 </head>
 <body>
     <div class="card">
-        <h2 style="margin-top:0;">🍽️ BITSoM Mess Menu Bot (v4 — Dynamic Parser + "Mess Menu" Group)</h2>
-        {sent_banner}
+        <h2 style="margin-top:0;">🍽️ BITSoM Mess Menu Bot (v5 — Memory-Safe + "Mess Menu" Group)</h2>
+        {banner}
         {status_html}
         <p><b>Daily Schedule (IST):</b> Breakfast 06:00 AM • Lunch 11:00 AM • Snacks 03:00 PM • Dinner 07:00 PM • Monday Upload Reminder 09:00 AM</p>
+        <form method="POST" action="/upload-web" enctype="multipart/form-data" style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;">
+            <b>📤 Update Menu from Browser (Optional):</b><br>
+            <small>You can drop the <code>.xlsx</code> file in WhatsApp OR upload it directly here:</small><br><br>
+            <input type="file" name="menu_file" accept=".xlsx" required />
+            <button type="submit" class="btn">Upload .xlsx</button>
+        </form>
     </div>
     <div class="card">
         <h3 style="margin-top:0;">🔍 Recent Bot Activity Log</h3>
@@ -2021,6 +2087,34 @@ class BotWebServer(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
+        if self.path == "/upload-web":
+            try:
+                content_type = self.headers.get("Content-Type", "")
+                length = int(self.headers.get("Content-Length", 0))
+                raw_body = self.rfile.read(length)
+                header_bytes = ("Content-Type: " + content_type + chr(13) + chr(10) + "MIME-Version: 1.0" + chr(13) + chr(10) + chr(13) + chr(10)).encode("utf-8")
+                parsed_msg = BytesParser(policy=email_default_policy).parsebytes(header_bytes + raw_body)
+                uploaded_bytes = None
+                if parsed_msg.is_multipart():
+                    for part in parsed_msg.iter_parts():
+                        if part.get_param("name", header="content-disposition") == "menu_file":
+                            uploaded_bytes = part.get_payload(decode=True)
+                            break
+                if uploaded_bytes:
+                    ok, info = save_and_validate_excel_bytes(uploaded_bytes)
+                    if ok:
+                        add_bridge_log(f"✅ Updated weekly Excel menu via web dashboard ({info})")
+                        self.send_response(302)
+                        self.send_header("Location", "/?uploaded=1")
+                        self.end_headers()
+                        return
+            except Exception as exc:
+                add_bridge_log(f"Web upload error: {exc}")
+            self.send_response(302)
+            self.send_header("Location", "/?upload_err=1")
+            self.end_headers()
+            return
+
         length = int(self.headers.get("Content-Length", 0))
         raw = self.rfile.read(length).decode("utf-8") if length else "{}"
         data = json.loads(raw) if raw else {}
@@ -2072,22 +2166,20 @@ class BotWebServer(BaseHTTPRequestHandler):
 
         elif self.path == "/internal/upload_xlsx":
             try:
-                b64_content = data.get("b64", "")
-                with open(MENU_FILE_PATH, "wb") as f:
-                    f.write(base64.b64decode(b64_content))
-                menu_data = parse_menu_excel(MENU_FILE_PATH)
-                dates_info = ", ".join(
-                    f"{d[:3].title()}: {menu_data['dates'].get(d, 'N/A')}"
-                    for d in DAYS_ORDER if d in menu_data.get("dates", {})
-                )
-                add_bridge_log(f"Updated weekly Excel menu from 'Mess Menu' group ({dates_info})")
-                response_payload = {
-                    "reply": (
-                        f"✅ *Weekly Menu Updated!*\n"
-                        f"📅 Dates loaded: {dates_info or 'Mon–Sun'}\n\n"
-                        f"Daily alerts set for 6:00 AM, 11:00 AM, 3:00 PM, and 7:00 PM IST in *Mess Menu*."
-                    )
-                }
+                raw_bytes = base64.b64decode(data.get("b64", ""))
+                ok, info = save_and_validate_excel_bytes(raw_bytes)
+                if ok:
+                    add_bridge_log(f"✅ Updated weekly Excel menu from 'Mess Menu' group ({info})")
+                    response_payload = {
+                        "reply": (
+                            f"✅ *Weekly Menu Updated!*\n"
+                            f"📅 Dates loaded: {info}\n\n"
+                            f"Daily alerts set for 6:00 AM, 11:00 AM, 3:00 PM, and 7:00 PM IST in *Mess Menu*."
+                        )
+                    }
+                else:
+                    add_bridge_log(f"Excel upload parse error: {info}")
+                    response_payload = {"reply": f"❌ Could not read Excel file: {info}"}
             except Exception as exc:
                 add_bridge_log(f"Excel upload error: {exc}")
                 response_payload = {"reply": f"❌ Could not read Excel file: {exc}"}
