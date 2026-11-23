@@ -89,13 +89,13 @@ MEAL_ALIASES = {
 # Pre-loaded menu from your attached BITSoM - Kamba (16/11/26 to 22/11/26) Excel file
 DEFAULT_MENU_DATA = json.loads(r"""{
   "dates": {
-    "MONDAY": "16/11/26",
-    "TUESDAY": "17/11/26",
-    "WEDNESDAY": "18/11/26",
-    "THURSDAY": "19/11/26",
-    "FRIDAY": "20/11/26",
-    "SATURDAY": "21/11/26",
-    "SUNDAY": "22/11/26"
+    "MONDAY": "23/11/26",
+    "TUESDAY": "24/11/26",
+    "WEDNESDAY": "25/11/26",
+    "THURSDAY": "26/11/26",
+    "FRIDAY": "27/11/26",
+    "SATURDAY": "28/11/26",
+    "SUNDAY": "29/11/26"
   },
   "day_labels": {
     "MONDAY": "MONDAY",
@@ -103,7 +103,7 @@ DEFAULT_MENU_DATA = json.loads(r"""{
     "WEDNESDAY": "WEDNESDAY",
     "THURSDAY": "THURSDAY",
     "FRIDAY": "FRIDAY",
-    "SATURDAY": "SATURDAY",
+    "SATURDAY": "SATURDAY (not diwali menu)",
     "SUNDAY": "SUNDAY"
   },
   "meals": {
@@ -111,19 +111,19 @@ DEFAULT_MENU_DATA = json.loads(r"""{
       "breakfast": [
         [
           "Vegetarian Mains",
-          "Sabudana vada with Plain Curd"
+          "Aloo Mutter Subji with thepla"
         ],
         [
           "Fruits",
-          "Banana"
+          "Watermelon + Pineapple"
         ],
         [
           "Cereals",
-          "Muesli with milk"
+          "Muesli With Milk"
         ],
         [
           "Egg Preparation (2 Nos Max)",
-          "Punjabi Omelette"
+          "Peri Peri Omelette"
         ],
         [
           "Hot Beverage",
@@ -133,27 +133,27 @@ DEFAULT_MENU_DATA = json.loads(r"""{
       "lunch": [
         [
           "Salad",
-          "Parsely lemony Cucumber"
+          "Maxican Chopped Salad"
         ],
         [
           "Dry Veg",
-          "Sukha Kala Channa"
+          "Soya corn masala"
         ],
         [
           "Semi Dry Veg",
-          "Veg Tawa"
+          "Aloo Mutter Homestyle"
         ],
         [
           "Dal & Kadhi",
-          "Dal Makhani"
+          "Dal tadka"
         ],
         [
           "Rice",
-          "Ghee Rice"
+          "Jeera rice"
         ],
         [
           "Non-Veg",
-          "Butter Chicken"
+          "Chicken handi"
         ],
         [
           "Indian Breads",
@@ -161,27 +161,27 @@ DEFAULT_MENU_DATA = json.loads(r"""{
         ],
         [
           "Ancillaries",
-          "Papad/Pickle/Curd"
+          "Papad/Pickle/curd"
         ],
         [
           "Dessert",
-          "pineapple pastry"
+          "Dry fruit rose Phirni"
         ]
       ],
       "bowled_over": [],
       "food_trotters": [
-        "Veg: Veg burmese curry",
-        "Kaffir lime rice",
-        "Non-Veg: Chicken burmese curry"
+        "Veg: Veg Strognaff",
+        "Garlic bun & pilaf rice",
+        "Non-Veg: Chicken Stroganoff"
       ],
       "snacks": [
         [
           "Evening Snacks",
-          "ragda pattice"
+          "Dabeli"
         ],
         [
           "Jain Evening Snacks",
-          "ragda pattice"
+          "Dabeli"
         ],
         [
           "Hot Beverage",
@@ -191,64 +191,64 @@ DEFAULT_MENU_DATA = json.loads(r"""{
       "dinner": [
         [
           "Salad",
-          "Chimichurri Salad"
+          "Tossed Salad"
+        ],
+        [
+          "Semi - Dry",
+          "Baigan bharta"
         ],
         [
           "Dry Prep",
-          "adraki gobhi"
-        ],
-        [
-          "Semi Dry Prep",
-          "Paneer handi"
+          "Kadai paneer"
         ],
         [
           "Rice",
-          "coriander rice"
+          "Steamed Rice"
         ],
         [
           "Dal (Lentils)",
-          "Dal Tadka"
+          "Dal Fry"
         ],
         [
           "Non Veg",
-          "Andhra style egg curry"
+          "Egg Masala"
         ],
         [
           "Indian Breads",
-          "Phulka"
+          "Missi Roti"
         ],
         [
           "Ancillaries",
-          "Papad/Pickle/lemonade"
+          "Papad/Pickle/Chass"
         ],
         [
           "Dessert",
-          "mango phirni"
+          "Gulab jamun"
         ]
       ],
       "perfect_jodi": [
-        "Veg: paneer tikka masala",
-        "Malabar paratha",
-        "Non Veg: Chicken tikka masala"
+        "Veg: Bissi Bele Bhat",
+        "Tomato Rasam",
+        "Non Veg: Chicken Bissi Bele Bhat"
       ]
     },
     "TUESDAY": {
       "breakfast": [
         [
           "Vegetarian Mains",
-          "Uttapam with sambar and coconut chutney"
+          "potato grilled cheese sandwich"
         ],
         [
           "Fruits",
-          "Watermelon + orange"
+          "Banana"
         ],
         [
           "Cereals",
-          "Oats With Milk"
+          "Corn flakes with milk"
         ],
         [
           "Egg Preparation (2 Nos Max)",
-          "Pancake With Maple Syrup"
+          "boiled eggs with green chutney (lemon + onion)"
         ],
         [
           "Hot Beverage",
@@ -258,27 +258,27 @@ DEFAULT_MENU_DATA = json.loads(r"""{
       "lunch": [
         [
           "Salad",
-          "Kala Chana Chaat"
+          "Chimichuri salad"
         ],
         [
           "Dry Veg",
-          "Soya Capsicum Dry"
+          "Lauki Channa Dal"
         ],
         [
           "Semi Dry Veg",
-          "Lassoni Palak babycorn Paneer"
+          "Paneer handi lazeez"
         ],
         [
           "Dal & Kadhi",
-          "Dal Methi"
+          "masoor dal"
         ],
         [
           "Rice",
-          "Jeera Rice"
+          "peas rice"
         ],
         [
           "Non-Veg",
-          "Egg Changezi"
+          "Egg malvani"
         ],
         [
           "Indian Breads",
@@ -290,23 +290,23 @@ DEFAULT_MENU_DATA = json.loads(r"""{
         ],
         [
           "Dessert",
-          "Ice Cream"
+          "Jelebi with rabdi"
         ]
       ],
       "bowled_over": [],
       "food_trotters": [
-        "Veg: Veg Creamy Peri Peri Pasta",
-        "Garlic bread",
-        "Non-Veg: Chicken Creamy Peri Peri Pasta"
+        "Veg: Green thai curry with exotic vegetables",
+        "Kaffir lime rice",
+        "Non-Veg: Chicken green thai curry"
       ],
       "snacks": [
         [
           "Evening Snacks",
-          "Khaman dokla"
+          "mirchi bhaji"
         ],
         [
           "Jain Evening Snacks",
-          "Khaman dokla"
+          "mirchi bhaji"
         ],
         [
           "Hot Beverage",
@@ -316,56 +316,56 @@ DEFAULT_MENU_DATA = json.loads(r"""{
       "dinner": [
         [
           "Salad",
-          "Tandoori laccha Salad"
+          "Lemony cucumber"
+        ],
+        [
+          "Semi - Dry",
+          "Gobi Tandoori"
         ],
         [
           "Dry Prep",
-          "Aloo Methi"
-        ],
-        [
-          "Semi Dry Prep",
-          "Nawabi Veg Handi"
+          "Rajma masala"
         ],
         [
           "Rice",
-          "Steamed Rice"
+          "Coriander rice"
         ],
         [
           "Dal (Lentils)",
-          "Masoor Dal"
+          "green moong dal"
         ],
         [
           "Non Veg",
-          "Chicken ghee roast"
+          "Chicken Tawa Masala"
         ],
         [
           "Indian Breads",
-          "Chapati"
+          "Phulka"
         ],
         [
           "Ancillaries",
-          "Papad/Pickle/Curd"
+          "Papad/Pickle/nimbu pani"
         ],
         [
           "Dessert",
-          "orange slice cake"
+          "red velvet pastry"
         ]
       ],
       "perfect_jodi": [
-        "Veg: Rajma Chawal",
-        "tamarind chutney",
-        "Non Veg: Punjabi Chicken Curry Chawal"
+        "Veg: Amritsari chana masala",
+        "Kulcha",
+        "Non Veg: Amritsari chicken"
       ]
     },
     "WEDNESDAY": {
       "breakfast": [
         [
           "Vegetarian Mains",
-          "Potato cheese grilled sandwich"
+          "Podi idli with peanut chutney & sambar"
         ],
         [
           "Fruits",
-          "Muskmelon+ Watermelon"
+          "Watermelon + Muskmelon"
         ],
         [
           "Cereals",
@@ -373,7 +373,7 @@ DEFAULT_MENU_DATA = json.loads(r"""{
         ],
         [
           "Egg Preparation (2 Nos Max)",
-          "Anda Masala Bhurji Brown bread"
+          "Egg shakshuka"
         ],
         [
           "Hot Beverage",
@@ -383,51 +383,55 @@ DEFAULT_MENU_DATA = json.loads(r"""{
       "lunch": [
         [
           "Salad",
-          "Boondi Raita"
+          "Kosambari"
         ],
         [
           "Dry Veg",
-          "Aloo Mutter"
+          "carrot and green beans thoran"
         ],
         [
           "Semi Dry Veg",
-          "Mirch Ka salan"
+          "Paneer ghee roast"
+        ],
+        [
+          "Dal & Kadhi",
+          "tomato pappu"
         ],
         [
           "Rice",
-          "Hyderabadi Dum Biryani"
+          "raw mango rice"
         ],
         [
           "Non-Veg",
-          "Hyderabadi Chicken Dum Biryani"
+          "Andra style chicken curry"
         ],
         [
           "Indian Breads",
-          "Chapati"
+          "Phulka"
         ],
         [
           "Ancillaries",
-          "Papad/Pickle/Kokum Sharbat"
+          "Papadam/pickle/Panakam"
         ],
         [
           "Dessert",
-          "Shahi Tukda"
+          "rice and jaggery paysam"
         ]
       ],
       "bowled_over": [],
       "food_trotters": [
-        "Veg: veg burrito wrap",
-        "sour ranch",
-        "Non-Veg: chicken burrito wrap"
+        "Veg: Veg Pesto Sandwich",
+        "cream of Tomato Soup",
+        "Non-Veg: Chicken Pesto Sandwich"
       ],
       "snacks": [
         [
           "Evening Snacks",
-          "Misal Pav"
+          "bread pizza"
         ],
         [
           "Jain Evening Snacks",
-          "Misal Pav"
+          "bread pizza"
         ],
         [
           "Hot Beverage",
@@ -440,515 +444,24 @@ DEFAULT_MENU_DATA = json.loads(r"""{
           "Greek Salad"
         ],
         [
+          "Semi - Dry",
+          "Bhindi homestyle"
+        ],
+        [
           "Dry Prep",
-          "Gutti vankaya kura"
-        ],
-        [
-          "Semi Dry Prep",
-          "paneer kuchan"
-        ],
-        [
-          "Rice",
-          "Steam Rice"
-        ],
-        [
-          "Dal (Lentils)",
-          "rasam"
-        ],
-        [
-          "Non Veg",
-          "Homestyle egg curry"
-        ],
-        [
-          "Indian Breads",
-          "Phulka"
-        ],
-        [
-          "Ancillaries",
-          "pappadam/Pickle/Pudina Chaas"
-        ],
-        [
-          "Dessert",
-          "seviya dry fruit kheer"
-        ]
-      ],
-      "perfect_jodi": [
-        "Veg: lassoni saag",
-        "missi roti",
-        "Non Veg: chicken lababdar"
-      ]
-    },
-    "THURSDAY": {
-      "breakfast": [
-        [
-          "Vegetarian Mains",
-          "Assorted paratha with Dahi"
-        ],
-        [
-          "Fruits",
-          "Banana"
-        ],
-        [
-          "Cereals",
-          "Oats With Milk"
-        ],
-        [
-          "Egg Preparation (2 Nos Max)",
-          "Egg Shakshuka"
-        ],
-        [
-          "Hot Beverage",
-          "Tea And Coffee"
-        ]
-      ],
-      "lunch": [
-        [
-          "Salad",
-          "Tossed Salad"
-        ],
-        [
-          "Dry Veg",
-          "Cabbage Mutter"
-        ],
-        [
-          "Semi Dry Veg",
-          "Paneer Lababdar"
-        ],
-        [
-          "Dal & Kadhi",
-          "Dal Fry"
-        ],
-        [
-          "Rice",
-          "Jeera Rice"
-        ],
-        [
-          "Non-Veg",
-          "Anda Tawa Masala"
-        ],
-        [
-          "Indian Breads",
-          "Chapati"
-        ],
-        [
-          "Ancillaries",
-          "Papad/Pickle/Curd"
-        ],
-        [
-          "Dessert",
-          "Gajar Halwa"
-        ]
-      ],
-      "bowled_over": [],
-      "food_trotters": [
-        "Veg: Exotic vegetable in spicy chilli basil sauce",
-        "Fried rice",
-        "Non-Veg: Chicken in spicy chilli basil sauce"
-      ],
-      "snacks": [
-        [
-          "Evening Snacks",
-          "Cheese chilli toast"
-        ],
-        [
-          "Jain Evening Snacks",
-          "Cheese chilli toast"
-        ],
-        [
-          "Hot Beverage",
-          "Hot Beverage"
-        ]
-      ],
-      "dinner": [
-        [
-          "Salad",
-          "Cucumber Raita"
-        ],
-        [
-          "Semi Dry Prep",
-          "rajma raseela"
-        ],
-        [
-          "Rice",
-          "Tawa Pulao"
-        ],
-        [
-          "Non Veg",
-          "Chicken Tawa Pulao"
-        ],
-        [
-          "Indian Breads",
-          "Phulka"
-        ],
-        [
-          "Ancillaries",
-          "Papad/Pickle/Mix fruit Punch"
-        ],
-        [
-          "Dessert",
-          "Dutch Truffle Pastry"
-        ]
-      ],
-      "perfect_jodi": [
-        "Veg: Malai Kofta (White gravy sweet)",
-        "Malabar Paratha",
-        "Non Veg: Chicken Malai"
-      ]
-    },
-    "FRIDAY": {
-      "breakfast": [
-        [
-          "Vegetarian Mains",
-          "Mysore bonda with sambar and peanut chutney"
-        ],
-        [
-          "Fruits",
-          "Pineapple+ Watermelon"
-        ],
-        [
-          "Cereals",
-          "Wheat flakes With Milk"
-        ],
-        [
-          "Egg Preparation (2 Nos Max)",
-          "Spicy egg bites with green chutney"
-        ],
-        [
-          "Hot Beverage",
-          "Tea And Coffee"
-        ]
-      ],
-      "lunch": [
-        [
-          "Salad",
-          "Pasta Salad"
-        ],
-        [
-          "Dry Veg",
-          "Bhindi do pyaza"
-        ],
-        [
-          "Semi Dry Veg",
           "Kofta Curry"
         ],
         [
-          "Dal & Kadhi",
-          "Dal Triveni"
-        ],
-        [
           "Rice",
-          "Coriander rice"
-        ],
-        [
-          "Non-Veg",
-          "Chicken Korma"
-        ],
-        [
-          "Indian Breads",
-          "Phulka"
-        ],
-        [
-          "Ancillaries",
-          "Papad/Pickle/Curd"
-        ],
-        [
-          "Dessert",
-          "rasgulla"
-        ]
-      ],
-      "bowled_over": [],
-      "food_trotters": [
-        "Veg: Veg Momos",
-        "hakka Noodles",
-        "Non-Veg: Chicken Momos"
-      ],
-      "snacks": [
-        [
-          "Evening Snacks",
-          "pani puri with aloo"
-        ],
-        [
-          "Jain Evening Snacks",
-          "pani puri with aloo"
-        ],
-        [
-          "Hot Beverage",
-          "Hot Beverage"
-        ]
-      ],
-      "dinner": [
-        [
-          "Salad",
-          "Spring Salad"
-        ],
-        [
-          "Dry Prep",
-          "Soya Corn Gravy"
-        ],
-        [
-          "Semi Dry Prep",
-          "Mutter Paneer"
-        ],
-        [
-          "Rice",
-          "Jeera Dhaniya Rice"
+          "ghee rice with fried onion"
         ],
         [
           "Dal (Lentils)",
-          "palak dal"
+          "amti dal"
         ],
         [
           "Non Veg",
-          "Egg Handi"
-        ],
-        [
-          "Indian Breads",
-          "Chapati"
-        ],
-        [
-          "Ancillaries",
-          "Papad/Pickle/chaas"
-        ],
-        [
-          "Dessert",
-          "kulfi"
-        ]
-      ],
-      "perfect_jodi": [
-        "Veg: paneer ghasi",
-        "set dosa",
-        "Non Veg: chicken ghasi"
-      ]
-    },
-    "SATURDAY": {
-      "breakfast": [
-        [
-          "Vegetarian Mains",
-          "Veg Pancakes with chocolate syrup"
-        ],
-        [
-          "Fruits",
-          "Watermelon"
-        ],
-        [
-          "Cereals",
-          "Muesili with Milk"
-        ],
-        [
-          "Egg Preparation (2 Nos Max)",
-          "Boiled eggs"
-        ],
-        [
-          "Hot Beverage",
-          "Tea And Coffee"
-        ]
-      ],
-      "lunch": [
-        [
-          "Salad",
-          "Aamerican corn salad"
-        ],
-        [
-          "Dry Veg",
-          "Gobi Mutter Sukka"
-        ],
-        [
-          "Semi Dry Veg",
-          "Dum ka paneer"
-        ],
-        [
-          "Dal & Kadhi",
-          "masoor dal"
-        ],
-        [
-          "Rice",
-          "herb rice"
-        ],
-        [
-          "Non-Veg",
-          "Egg hyderabadi masala"
-        ],
-        [
-          "Indian Breads",
-          "Chapati"
-        ],
-        [
-          "Ancillaries",
-          "Papad/Pickle/Curd"
-        ],
-        [
-          "Dessert",
-          "Moong Dal halwa"
-        ]
-      ],
-      "bowled_over": [],
-      "food_trotters": [
-        "Veg: Veg Khowsuey",
-        "Non-Veg: Chickn khowsuey"
-      ],
-      "snacks": [
-        [
-          "Evening Snacks",
-          "Honey chilli potato"
-        ],
-        [
-          "Jain Evening Snacks",
-          "Honey chilli potato"
-        ],
-        [
-          "Hot Beverage",
-          "Hot Beverage"
-        ]
-      ],
-      "dinner": [
-        [
-          "Salad",
-          "Chimichuri Salad"
-        ],
-        [
-          "Dry Prep",
-          "Tendli kala chana poriyal"
-        ],
-        [
-          "Semi Dry Prep",
-          "Veg Handi"
-        ],
-        [
-          "Rice",
-          "Steam Rice"
-        ],
-        [
-          "Dal (Lentils)",
-          "Sambhar"
-        ],
-        [
-          "Non Veg",
-          "Dhaniya Chicken"
-        ],
-        [
-          "Indian Breads",
-          "Pulka"
-        ],
-        [
-          "Ancillaries",
-          "Papad/Pickle/Orange Masala"
-        ],
-        [
-          "Dessert",
-          "strawberry delight"
-        ]
-      ],
-      "perfect_jodi": [
-        "Veg: Veg Biryani",
-        "Boondi Raita / papad",
-        "Non Veg: Chicken Biryani"
-      ]
-    },
-    "SUNDAY": {
-      "breakfast": [
-        [
-          "Vegetarian Mains",
-          "Dal Pakwan"
-        ],
-        [
-          "Fruits",
-          "pineapple + melon"
-        ],
-        [
-          "Cereals",
-          "Oats with milk"
-        ],
-        [
-          "Egg Preparation (2 Nos Max)",
-          "Pepper Cheese Omelette"
-        ],
-        [
-          "Hot Beverage",
-          "Tea And Coffee"
-        ]
-      ],
-      "lunch": [
-        [
-          "Salad",
-          "Tossed salad"
-        ],
-        [
-          "Dry Veg",
-          "maharashtrian Batata bhaji"
-        ],
-        [
-          "Semi Dry Veg",
-          "Saoji Style Mix Veg"
-        ],
-        [
-          "Dal & Kadhi",
-          "Dahi Kadi"
-        ],
-        [
-          "Rice",
-          "Steam Rice"
-        ],
-        [
-          "Non-Veg",
-          "Gavran Chicken Rassa"
-        ],
-        [
-          "Indian Breads",
-          "Phulka"
-        ],
-        [
-          "Ancillaries",
-          "Papad/Pickle/Chaas"
-        ],
-        [
-          "Dessert",
-          "gulab jamun"
-        ]
-      ],
-      "bowled_over": [],
-      "food_trotters": [
-        "Veg: Beetroot Hummus With Pita Bread",
-        "Sweet Corn Soup",
-        "Non-Veg: Chicken Beetroot Hummus With Pita Bread"
-      ],
-      "snacks": [
-        [
-          "Evening Snacks",
-          "Bread pakoda"
-        ],
-        [
-          "Jain Evening Snacks",
-          "Bread pakoda"
-        ],
-        [
-          "Hot Beverage",
-          "Hot Beverage"
-        ]
-      ],
-      "dinner": [
-        [
-          "Salad",
-          "Classic Green Salad"
-        ],
-        [
-          "Dry Prep",
-          "Hara Moong Methi"
-        ],
-        [
-          "Semi Dry Prep",
-          "Paneer Do Pyaza"
-        ],
-        [
-          "Rice",
-          "Steamed Rice"
-        ],
-        [
-          "Dal (Lentils)",
-          "Dal Achari"
-        ],
-        [
-          "Non Veg",
-          "mughlai chicken"
+          "Anda Masala"
         ],
         [
           "Indian Breads",
@@ -960,13 +473,504 @@ DEFAULT_MENU_DATA = json.loads(r"""{
         ],
         [
           "Dessert",
-          "butterscotch pastry"
+          "lemon berry slice cake"
         ]
       ],
       "perfect_jodi": [
-        "Veg: amritsari chole",
-        "kulcha",
-        "Non Veg: chicken masala"
+        "Veg: malabar biryani",
+        "Boondi Raita / papad",
+        "Non Veg: Chicken malabar biryani"
+      ]
+    },
+    "THURSDAY": {
+      "breakfast": [
+        [
+          "Vegetarian Mains",
+          "Moong dal dosa with green chutney"
+        ],
+        [
+          "Fruits",
+          "Banana"
+        ],
+        [
+          "Cereals",
+          "Oats with Milk"
+        ],
+        [
+          "Egg Preparation (2 Nos Max)",
+          "Masala egg bites with green chutney"
+        ],
+        [
+          "Hot Beverage",
+          "Tea And Coffee"
+        ]
+      ],
+      "lunch": [
+        [
+          "Salad",
+          "Green Garden Salad"
+        ],
+        [
+          "Dry Veg",
+          "Aloo methi"
+        ],
+        [
+          "Semi Dry Veg",
+          "sabz miloni"
+        ],
+        [
+          "Dal & Kadhi",
+          "Dal panchamel"
+        ],
+        [
+          "Rice",
+          "Jeera Rice"
+        ],
+        [
+          "Non-Veg",
+          "Egg Handi Laziz"
+        ],
+        [
+          "Indian Breads",
+          "Ajwaini roti"
+        ],
+        [
+          "Ancillaries",
+          "Papad/Pickle/Curd"
+        ],
+        [
+          "Dessert",
+          "Tiramisu pastry"
+        ]
+      ],
+      "bowled_over": [],
+      "food_trotters": [
+        "Veg: Veg Creamy Peri Peri Pasta",
+        "Garlic buns",
+        "Non-Veg: Chicken Creamy Peri Peri Pasta"
+      ],
+      "snacks": [
+        [
+          "Evening Snacks",
+          "batata vada with green chutney"
+        ],
+        [
+          "Jain Evening Snacks",
+          "batata vada with green chutney"
+        ],
+        [
+          "Hot Beverage",
+          "Hot Beverage"
+        ]
+      ],
+      "dinner": [
+        [
+          "Salad",
+          "Carrot beetroot salad"
+        ],
+        [
+          "Semi - Dry",
+          "Tawa Bhaji"
+        ],
+        [
+          "Dry Prep",
+          "paneer lababdar"
+        ],
+        [
+          "Rice",
+          "Coriander Rice"
+        ],
+        [
+          "Dal (Lentils)",
+          "Dal Triveni"
+        ],
+        [
+          "Non Veg",
+          "Butter chicken"
+        ],
+        [
+          "Indian Breads",
+          "Phulka"
+        ],
+        [
+          "Ancillaries",
+          "Papad/Pickle/Chaas"
+        ],
+        [
+          "Dessert",
+          "Balushahi"
+        ]
+      ],
+      "perfect_jodi": [
+        "Veg: paneer pepper masala",
+        "Malbar paratha",
+        "Non Veg: pepper chicken"
+      ]
+    },
+    "FRIDAY": {
+      "breakfast": [
+        [
+          "Vegetarian Mains",
+          "assorted paratha with curd"
+        ],
+        [
+          "Fruits",
+          "orange + Papaya"
+        ],
+        [
+          "Cereals",
+          "Wheat Flakes With Milk"
+        ],
+        [
+          "Egg Preparation (2 Nos Max)",
+          "Egg bhurji with pav"
+        ],
+        [
+          "Hot Beverage",
+          "Tea And Coffee"
+        ]
+      ],
+      "lunch": [
+        [
+          "Salad",
+          "pasta salad"
+        ],
+        [
+          "Dry Veg",
+          "krela homestyle"
+        ],
+        [
+          "Semi Dry Veg",
+          "Rajastani paneer"
+        ],
+        [
+          "Dal & Kadhi",
+          "achari dal"
+        ],
+        [
+          "Rice",
+          "ghee rice"
+        ],
+        [
+          "Non-Veg",
+          "Anda Curry"
+        ],
+        [
+          "Indian Breads",
+          "Chapati"
+        ],
+        [
+          "Ancillaries",
+          "Papad/Pickle/Chaas"
+        ],
+        [
+          "Dessert",
+          "gajar halwa"
+        ]
+      ],
+      "bowled_over": [],
+      "food_trotters": [
+        "Veg: veg ramen",
+        "Non-Veg: Chicken ramen"
+      ],
+      "snacks": [
+        [
+          "Evening Snacks",
+          "vegetable cutlet with chilli garlic spicy chutney"
+        ],
+        [
+          "Jain Evening Snacks",
+          "vegetable cutlet with chilli garlic spicy chutney"
+        ],
+        [
+          "Hot Beverage",
+          "Hot Beverage"
+        ]
+      ],
+      "dinner": [
+        [
+          "Salad",
+          "american corn salad"
+        ],
+        [
+          "Semi - Dry",
+          "puneri aloo"
+        ],
+        [
+          "Dry Prep",
+          "veg lababdar"
+        ],
+        [
+          "Rice",
+          "Jeera Dhaniya Rice"
+        ],
+        [
+          "Dal (Lentils)",
+          "Dahi Kadi"
+        ],
+        [
+          "Non Veg",
+          "chicken ghee roast"
+        ],
+        [
+          "Indian Breads",
+          "Chapati"
+        ],
+        [
+          "Ancillaries",
+          "Papad/Pickle/Curd"
+        ],
+        [
+          "Dessert",
+          "Black forest pastry"
+        ]
+      ],
+      "perfect_jodi": [
+        "Veg: onion pakoda kadhi",
+        "jeera rice",
+        "Non Veg: Tandoori Chicken Tikka (gravy)"
+      ]
+    },
+    "SATURDAY": {
+      "breakfast": [
+        [
+          "Vegetarian Mains",
+          "Kanda Poha With Lime & Sev + tari"
+        ],
+        [
+          "Fruits",
+          "Watermelon"
+        ],
+        [
+          "Cereals",
+          "Muesili with Milk"
+        ],
+        [
+          "Egg Preparation (2 Nos Max)",
+          "Punjabi omelette"
+        ],
+        [
+          "Hot Beverage",
+          "Tea And Coffee"
+        ]
+      ],
+      "lunch": [
+        [
+          "Salad",
+          "laccha pyaz"
+        ],
+        [
+          "Dry Veg",
+          "shahi paneer patiala"
+        ],
+        [
+          "Semi Dry Veg",
+          "dahi baigan"
+        ],
+        [
+          "Dal & Kadhi",
+          "dal bhukara"
+        ],
+        [
+          "Rice",
+          "matar soya pulav"
+        ],
+        [
+          "Non-Veg",
+          "chicken patiala"
+        ],
+        [
+          "Indian Breads",
+          "methi thepla"
+        ],
+        [
+          "Ancillaries",
+          "Papad/Pickle/Mango lassi"
+        ],
+        [
+          "Dessert",
+          "motichoor laddoo"
+        ]
+      ],
+      "bowled_over": [],
+      "food_trotters": [],
+      "snacks": [
+        [
+          "Evening Snacks",
+          "aloo tikkit chole chat"
+        ],
+        [
+          "Jain Evening Snacks",
+          "aloo tikkit chole chat"
+        ],
+        [
+          "Hot Beverage",
+          "Hot Beverage"
+        ]
+      ],
+      "dinner": [
+        [
+          "Salad",
+          "Cucumber raita"
+        ],
+        [
+          "Semi - Dry",
+          "Mirchi Ki Salan"
+        ],
+        [
+          "Dry Prep",
+          "Aloo mattar"
+        ],
+        [
+          "Dal (Lentils)",
+          "paneer soya biryani"
+        ],
+        [
+          "Non Veg",
+          "egg tikka biryani"
+        ],
+        [
+          "Indian Breads",
+          "Chapati"
+        ],
+        [
+          "Ancillaries",
+          "Papad/Pickle/jaljeera"
+        ],
+        [
+          "Dessert",
+          "shahi tukda"
+        ]
+      ],
+      "perfect_jodi": [
+        "Veg: methi malai matar mushroom",
+        "malabar paratha",
+        "Non Veg: methi malai chicken"
+      ]
+    },
+    "SUNDAY": {
+      "breakfast": [
+        [
+          "Vegetarian Mains",
+          "paneer bhurji with pav"
+        ],
+        [
+          "Fruits",
+          "Banana"
+        ],
+        [
+          "Cereals",
+          "Oats with milk"
+        ],
+        [
+          "Egg Preparation (2 Nos Max)",
+          "French toast with maple syrup"
+        ],
+        [
+          "Hot Beverage",
+          "Tea And Coffee"
+        ]
+      ],
+      "lunch": [
+        [
+          "Salad",
+          "sprout salad"
+        ],
+        [
+          "Dry Veg",
+          "Lobiya Masala"
+        ],
+        [
+          "Semi Dry Veg",
+          "Lassoni ssag"
+        ],
+        [
+          "Dal & Kadhi",
+          "Jeera rice"
+        ],
+        [
+          "Rice",
+          "yellow moong dal"
+        ],
+        [
+          "Non-Veg",
+          "Murgh Simla Mirch"
+        ],
+        [
+          "Indian Breads",
+          "missi roti"
+        ],
+        [
+          "Ancillaries",
+          "Papad/Pickle/Oranger cooler"
+        ],
+        [
+          "Dessert",
+          "Ice cream"
+        ]
+      ],
+      "bowled_over": [],
+      "food_trotters": [
+        "Veg: Veg burgers",
+        "potato wedges / Sweet corn soup",
+        "Non-Veg: chicken burgers"
+      ],
+      "snacks": [
+        [
+          "Evening Snacks",
+          "cheese chutney sandwich"
+        ],
+        [
+          "Jain Evening Snacks",
+          "cheese chutney sandwich"
+        ],
+        [
+          "Hot Beverage",
+          "Hot Beverage"
+        ]
+      ],
+      "dinner": [
+        [
+          "Salad",
+          "cucumber salad"
+        ],
+        [
+          "Semi - Dry",
+          "Aloo beans homestyle"
+        ],
+        [
+          "Dry Prep",
+          "matar paneer"
+        ],
+        [
+          "Rice",
+          "Steamed Rice"
+        ],
+        [
+          "Dal (Lentils)",
+          "Palak Dal"
+        ],
+        [
+          "Non Veg",
+          "Punjabi Egg Curry"
+        ],
+        [
+          "Indian Breads",
+          "Chapati"
+        ],
+        [
+          "Ancillaries",
+          "Papad/Pickle/Chaas"
+        ],
+        [
+          "Dessert",
+          "pineapple delight"
+        ]
+      ],
+      "perfect_jodi": [
+        "Veg: paneer roast",
+        "set dosa",
+        "Non Veg: Kerala style egg roast"
       ]
     }
   }
@@ -1929,7 +1933,7 @@ def start_node_qr_bridge():
 
 def save_and_validate_excel_bytes(raw_bytes: bytes) -> tuple[bool, str]:
     """Validates an uploaded .xlsx in a temp file before replacing current_menu.xlsx."""
-    tmp_path = MENU_FILE_PATH + ".tmp"
+    tmp_path = MENU_FILE_PATH.replace(".xlsx", ".tmp.xlsx") if MENU_FILE_PATH.endswith(".xlsx") else (MENU_FILE_PATH + ".tmp.xlsx")
     with open(tmp_path, "wb") as f:
         f.write(raw_bytes)
     try:
