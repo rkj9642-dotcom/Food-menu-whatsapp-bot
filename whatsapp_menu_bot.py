@@ -1513,14 +1513,22 @@ def scheduler_loop():
 # Auto-Generated Node.js Baileys QR-Code Bridge (v5 - Memory-Safe Excel Upload)
 # ---------------------------------------------------------------------------
 NODE_BRIDGE_SCRIPT = r"""
+let baileysPkg;
+try {
+    baileysPkg = require('baileys');
+} catch (e) {
+    baileysPkg = require('@whiskeysockets/baileys');
+}
 const {
     default: makeWASocket,
     useMultiFileAuthState,
     DisconnectReason,
     downloadMediaMessage,
     fetchLatestBaileysVersion,
-    makeCacheableSignalKeyStore
-} = require('@whiskeysockets/baileys');
+    fetchLatestWaWebVersion,
+    makeCacheableSignalKeyStore,
+    Browsers
+} = baileysPkg;
 const QRCode = require('qrcode');
 const pino = require('pino');
 const http = require('http');
@@ -1719,11 +1727,22 @@ async function startWhatsApp() {
 
     if (!useBundledVersion && !cachedWaVersion) {
         try {
-            const vInfo = await withTimeout(fetchLatestBaileysVersion(), 5000, 'fetchLatestBaileysVersion');
-            cachedWaVersion = vInfo.version;
-            logToPython('ℹ️ Using WhatsApp Web version: ' + cachedWaVersion.join('.'));
-        } catch (e) {
-            logToPython('ℹ️ Using default bundled WhatsApp Web version');
+            if (typeof fetchLatestWaWebVersion === 'function') {
+                const vInfo = await withTimeout(fetchLatestWaWebVersion({}), 5000, 'fetchLatestWaWebVersion');
+                if (vInfo && vInfo.version) {
+                    cachedWaVersion = vInfo.version;
+                    logToPython('ℹ️ Using live WA Web version: ' + cachedWaVersion.join('.'));
+                }
+            }
+        } catch (e) {}
+        if (!cachedWaVersion) {
+            try {
+                const vInfo = await withTimeout(fetchLatestBaileysVersion(), 5000, 'fetchLatestBaileysVersion');
+                cachedWaVersion = vInfo.version;
+                logToPython('ℹ️ Using Baileys WA Web version: ' + cachedWaVersion.join('.'));
+            } catch (e) {
+                logToPython('ℹ️ Using default bundled WhatsApp Web version');
+            }
         }
     }
     const waVersion = useBundledVersion ? undefined : cachedWaVersion;
@@ -1738,7 +1757,7 @@ async function startWhatsApp() {
     const sock = makeWASocket({
         ...(waVersion ? { version: waVersion } : {}),
         auth: authConfig,
-        browser: ['Ubuntu', 'Chrome', '20.0.04'],
+        browser: (Browsers && typeof Browsers.macOS === 'function') ? Browsers.macOS('Desktop') : ['Mac OS', 'Chrome', '121.0.6167.140'],
         logger: silentLogger,
         printQRInTerminal: true,
         syncFullHistory: false,
@@ -1784,8 +1803,9 @@ async function startWhatsApp() {
             if (code === 405 || code === '405') {
                 useBundledVersion = !useBundledVersion;
                 logToPython('ℹ️ Switching WhatsApp Web version mode (bundled=' + useBundledVersion + ')');
-            }
-            if (code === DisconnectReason.loggedOut || code === 401 || code === 405 || consecutiveFailures >= 3) {
+                const fs = require('fs');
+                try { fs.rmSync('./wa_auth_session', { recursive: true, force: true }); } catch (e) {}
+            } else if (code === DisconnectReason.loggedOut || code === 401 || consecutiveFailures >= 3) {
                 logToPython('🔄 Clearing stale WhatsApp session to generate a fresh QR code...');
                 consecutiveFailures = 0;
                 const fs = require('fs');
@@ -1936,10 +1956,10 @@ def start_node_qr_bridge():
     with open("wa_bridge.js", "w", encoding="utf-8") as f:
         f.write(NODE_BRIDGE_SCRIPT.strip())
 
-    if not os.path.exists("node_modules/@whiskeysockets/baileys"):
-        logger.info("Installing WhatsApp QR bridge packages (@whiskeysockets/baileys, qrcode, pino)...")
+    if not os.path.exists("node_modules/baileys"):
+        logger.info("Installing latest WhatsApp bridge packages (baileys, qrcode, pino)...")
         subprocess.run(
-            ["npm", "install", "--no-audit", "--no-fund", "@whiskeysockets/baileys", "qrcode", "pino"],
+            ["npm", "install", "--no-audit", "--no-fund", "baileys@latest", "qrcode", "pino"],
             check=False,
         )
 
