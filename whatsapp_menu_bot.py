@@ -1710,18 +1710,23 @@ setInterval(async () => {
     }
 }, 4000);
 
+let cachedWaVersion = undefined;
+let useBundledVersion = false;
+
 async function startWhatsApp() {
     const { state, saveCreds } = await useMultiFileAuthState('./wa_auth_session');
     const silentLogger = pino({ level: 'silent' });
 
-    let waVersion = undefined;
-    try {
-        const vInfo = await withTimeout(fetchLatestBaileysVersion(), 6000, 'fetchLatestBaileysVersion');
-        waVersion = vInfo.version;
-        logToPython('ℹ️ Using WhatsApp Web version: ' + waVersion.join('.'));
-    } catch (e) {
-        logToPython('ℹ️ Using default bundled WhatsApp Web version');
+    if (!useBundledVersion && !cachedWaVersion) {
+        try {
+            const vInfo = await withTimeout(fetchLatestBaileysVersion(), 5000, 'fetchLatestBaileysVersion');
+            cachedWaVersion = vInfo.version;
+            logToPython('ℹ️ Using WhatsApp Web version: ' + cachedWaVersion.join('.'));
+        } catch (e) {
+            logToPython('ℹ️ Using default bundled WhatsApp Web version');
+        }
     }
+    const waVersion = useBundledVersion ? undefined : cachedWaVersion;
 
     const authConfig = {
         creds: state.creds,
@@ -1733,6 +1738,7 @@ async function startWhatsApp() {
     const sock = makeWASocket({
         ...(waVersion ? { version: waVersion } : {}),
         auth: authConfig,
+        browser: ['Ubuntu', 'Chrome', '20.0.04'],
         logger: silentLogger,
         printQRInTerminal: true,
         syncFullHistory: false,
@@ -1748,7 +1754,9 @@ async function startWhatsApp() {
         const { connection, lastDisconnect, qr } = update;
         if (qr) {
             isConnected = false;
+            consecutiveFailures = 0;
             const qrUrl = await QRCode.toDataURL(qr);
+            logToPython('📱 Fresh QR code ready — please scan from Linked Devices!');
             await postToPython('/internal/status', { connected: false, qr_data_url: qrUrl });
         }
         if (connection === 'open') {
@@ -1773,7 +1781,11 @@ async function startWhatsApp() {
             logToPython('⚠️ WhatsApp closed (code=' + code + ', attempt=' + consecutiveFailures + '): ' + reasonMsg);
             await postToPython('/internal/status', { connected: false });
 
-            if (code === DisconnectReason.loggedOut || code === 401 || consecutiveFailures >= 5) {
+            if (code === 405 || code === '405') {
+                useBundledVersion = !useBundledVersion;
+                logToPython('ℹ️ Switching WhatsApp Web version mode (bundled=' + useBundledVersion + ')');
+            }
+            if (code === DisconnectReason.loggedOut || code === 401 || code === 405 || consecutiveFailures >= 3) {
                 logToPython('🔄 Clearing stale WhatsApp session to generate a fresh QR code...');
                 consecutiveFailures = 0;
                 const fs = require('fs');
@@ -1942,7 +1954,7 @@ def start_node_qr_bridge():
         with STATE_LOCK:
             BRIDGE_STATE["connected"] = False
         add_bridge_log(f"⚠️ WhatsApp bridge exited (code {exit_code}), restarting in 3s...")
-        time.sleep(3)
+        time.sleep(1)
 
 
 def save_and_validate_excel_bytes(raw_bytes: bytes) -> tuple[bool, str]:
@@ -1979,20 +1991,21 @@ class BotWebServer(BaseHTTPRequestHandler):
             self.wfile.write(b"OK")
             return
 
-        if self.path == "/reset-session":
+        if self.path.startswith("/reset-session"):
             add_bridge_log("🔄 Manual WhatsApp session reset requested from dashboard...")
             try:
-                shutil.rmtree("./wa_auth_session", ignore_errors=True)
                 with STATE_LOCK:
                     BRIDGE_STATE["connected"] = False
                     BRIDGE_STATE["qr_data_url"] = None
                     proc = BRIDGE_STATE.get("node_proc")
-                if proc is not None:
-                    proc.terminate()
+                if proc is not None and proc.poll() is None:
+                    proc.kill()
+                    proc.wait(timeout=3)
+                shutil.rmtree("./wa_auth_session", ignore_errors=True)
             except Exception as exc:
                 add_bridge_log(f"Reset error: {exc}")
             self.send_response(302)
-            self.send_header("Location", "/")
+            self.send_header("Location", "/?reset=1")
             self.end_headers()
             return
 
@@ -2041,6 +2054,12 @@ class BotWebServer(BaseHTTPRequestHandler):
             banner = (
                 '<div style="background:#fee2e2;color:#991b1b;padding:12px;border-radius:8px;margin-bottom:16px;">'
                 '❌ <b>Could not read that file.</b> Please make sure it is a valid <code>.xlsx</code> Excel menu file.'
+                '</div>'
+            )
+        elif "reset=1" in self.path:
+            banner = (
+                '<div style="background:#fef9c3;color:#854d0e;padding:12px;border-radius:8px;margin-bottom:16px;">'
+                '🔄 <b>Session cleared!</b> Generating a fresh QR code now — wait ~5–10 seconds for the page to auto-refresh.'
                 '</div>'
             )
 
