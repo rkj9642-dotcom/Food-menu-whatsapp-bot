@@ -1,5 +1,5 @@
 """
-WhatsApp Mess Menu Bot — Strictly for Your "Mess Menu" WhatsApp Group (v5)
+WhatsApp Mess Menu Bot — Strictly for Your "Mess Menu" WhatsApp Group (v6)
 ==========================================================================
 Built for BITSoM - Kamba Weekly Mess Menu:
 • Memory-Safe Excel Parser (read_only=True streaming) — prevents Render 512 MB
@@ -1535,6 +1535,8 @@ let messMenuGroupTitle = null;
 let activeSock = null;
 let isConnected = false;
 let isSendingOutbox = false;
+let consecutiveFailures = 0;
+let reconnectTimer = null;
 
 function trackProcessedMsgId(id) {
     if (processedMsgIds.size > 400) {
@@ -1750,6 +1752,7 @@ async function startWhatsApp() {
             await postToPython('/internal/status', { connected: false, qr_data_url: qrUrl });
         }
         if (connection === 'open') {
+            consecutiveFailures = 0;
             const rawId = String(sock.user?.id || state.creds?.me?.id || '');
             const currentPhone = rawId.split('@')[0].split(':')[0];
             const myJid = currentPhone + '@s.whatsapp.net';
@@ -1764,13 +1767,22 @@ async function startWhatsApp() {
         }
         if (connection === 'close') {
             isConnected = false;
-            const code = lastDisconnect?.error?.output?.statusCode;
+            consecutiveFailures += 1;
+            const code = lastDisconnect?.error?.output?.statusCode || 'unknown';
+            const reasonMsg = lastDisconnect?.error?.message || 'connection closed';
+            logToPython('⚠️ WhatsApp closed (code=' + code + ', attempt=' + consecutiveFailures + '): ' + reasonMsg);
             await postToPython('/internal/status', { connected: false });
-            if (code !== DisconnectReason.loggedOut) {
-                setTimeout(startWhatsApp, 4000);
-            } else {
-                logToPython('⚠️ WhatsApp session logged out. Please re-scan QR code.');
+
+            if (code === DisconnectReason.loggedOut || code === 401 || consecutiveFailures >= 5) {
+                logToPython('🔄 Clearing stale WhatsApp session to generate a fresh QR code...');
+                consecutiveFailures = 0;
+                const fs = require('fs');
+                try { fs.rmSync('./wa_auth_session', { recursive: true, force: true }); } catch (e) {}
             }
+
+            const delayMs = Math.min(60000, 4000 * Math.pow(2, Math.min(consecutiveFailures, 4)));
+            if (reconnectTimer) clearTimeout(reconnectTimer);
+            reconnectTimer = setTimeout(startWhatsApp, delayMs);
         }
     });
 
@@ -1921,9 +1933,11 @@ def start_node_qr_bridge():
 
     while True:
         logger.info("Starting WhatsApp QR-Code Bridge process...")
-        add_bridge_log("🚀 Starting WhatsApp QR bridge process (v5 — Memory-Safe Excel + 'Mess Menu' Group)...")
+        add_bridge_log("🚀 Starting WhatsApp QR bridge process (v6 — Auto-Recover + Memory-Safe Excel + 'Mess Menu' Group)...")
         # Cap Node V8 heap to 220 MB so Render's 512 MB container never OOM-crashes
         proc = subprocess.Popen(["node", "--max-old-space-size=220", "wa_bridge.js"])
+        with STATE_LOCK:
+            BRIDGE_STATE["node_proc"] = proc
         exit_code = proc.wait()
         with STATE_LOCK:
             BRIDGE_STATE["connected"] = False
@@ -1963,6 +1977,23 @@ class BotWebServer(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/plain")
             self.end_headers()
             self.wfile.write(b"OK")
+            return
+
+        if self.path == "/reset-session":
+            add_bridge_log("🔄 Manual WhatsApp session reset requested from dashboard...")
+            try:
+                shutil.rmtree("./wa_auth_session", ignore_errors=True)
+                with STATE_LOCK:
+                    BRIDGE_STATE["connected"] = False
+                    BRIDGE_STATE["qr_data_url"] = None
+                    proc = BRIDGE_STATE.get("node_proc")
+                if proc is not None:
+                    proc.terminate()
+            except Exception as exc:
+                add_bridge_log(f"Reset error: {exc}")
+            self.send_response(302)
+            self.send_header("Location", "/")
+            self.end_headers()
             return
 
         if self.path == "/send-test":
@@ -2021,7 +2052,7 @@ class BotWebServer(BaseHTTPRequestHandler):
             )
             status_html = f"""
             <div style="background:#dcfce7;color:#166534;padding:16px;border-radius:10px;margin-bottom:20px;">
-                <strong>🟢 Connected to WhatsApp! (v5 — Memory-Safe + "Mess Menu" Group)</strong> ({html.escape(self_jid)})<br>
+                <strong>🟢 Connected to WhatsApp! (v6 — Auto-Recover + Memory-Safe + "Mess Menu" Group)</strong> ({html.escape(self_jid)})<br>
                 {group_badge}<br>
                 <small><b>Pending in Outbox: {outbox_count}</b></small><br><br>
                 Open your <b>"Mess Menu"</b> WhatsApp group and text <code>menu</code>, <code>breakfast</code>, <code>lunch</code>, <code>snacks</code>, <code>dinner</code>, or <code>next</code>!<br><br>
@@ -2041,7 +2072,8 @@ class BotWebServer(BaseHTTPRequestHandler):
         else:
             status_html = """
             <div style="background:#e0f2fe;color:#075985;padding:16px;border-radius:10px;margin-bottom:20px;">
-                ⏳ Reconnecting to WhatsApp / Generating QR code... (Page refreshes every 5 seconds)
+                ⏳ Reconnecting to WhatsApp / Generating QR code... (Page refreshes every 5 seconds)<br><br>
+                <a href="/reset-session" style="display:inline-block;background:#0284c7;color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:600;font-size:13px;">🔄 Stuck? Reset Session &amp; Get New QR</a>
             </div>
             <script>setTimeout(() => location.reload(), 5000);</script>
             """
@@ -2050,7 +2082,7 @@ class BotWebServer(BaseHTTPRequestHandler):
 <html>
 <head>
     <meta charset="utf-8">
-    <title>BITSoM Mess Menu WhatsApp Bot (v5)</title>
+    <title>BITSoM Mess Menu WhatsApp Bot (v6)</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
         body {{ font-family: system-ui, -apple-system, sans-serif; max-width: 680px; margin: 30px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }}
@@ -2062,7 +2094,7 @@ class BotWebServer(BaseHTTPRequestHandler):
 </head>
 <body>
     <div class="card">
-        <h2 style="margin-top:0;">🍽️ BITSoM Mess Menu Bot (v5 — Memory-Safe + "Mess Menu" Group)</h2>
+        <h2 style="margin-top:0;">🍽️ BITSoM Mess Menu Bot (v6 — Auto-Recover + Memory-Safe + "Mess Menu" Group)</h2>
         {banner}
         {status_html}
         <p><b>Daily Schedule (IST):</b> Breakfast 06:00 AM • Lunch 11:00 AM • Snacks 03:00 PM • Dinner 07:00 PM • Monday Upload Reminder 09:00 AM</p>
