@@ -1,5 +1,5 @@
 """
-WhatsApp Mess Menu Bot — Strictly for Your "Mess Menu" WhatsApp Group (v6)
+WhatsApp Mess Menu Bot — Strictly for Your "Mess Menu" WhatsApp Group (v7)
 ==========================================================================
 Built for BITSoM - Kamba Weekly Mess Menu:
 • Memory-Safe Excel Parser (read_only=True streaming) — prevents Render 512 MB
@@ -33,6 +33,8 @@ import shutil
 import subprocess
 import threading
 import time
+import urllib.request
+import urllib.error
 from datetime import datetime, date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -975,6 +977,122 @@ DEFAULT_MENU_DATA = json.loads(r"""{
     }
   }
 }""")
+
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
+BACKUP_GIST_DESC = "BITSoM Mess Menu Bot Backup (Auto-Generated)"
+BACKUP_GIST_ID = os.environ.get("BACKUP_GIST_ID", "").strip()
+
+
+def _github_api(method: str, path: str, payload: dict | None = None) -> dict | None:
+    if not GITHUB_TOKEN:
+        return None
+    url = f"https://api.github.com{path}"
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("Authorization", f"Bearer {GITHUB_TOKEN}")
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("User-Agent", "BITSoM-Menu-Bot")
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        raw = resp.read().decode("utf-8")
+        return json.loads(raw) if raw else {}
+
+
+def find_or_create_backup_gist() -> str | None:
+    global BACKUP_GIST_ID
+    if not GITHUB_TOKEN:
+        return None
+    if BACKUP_GIST_ID:
+        return BACKUP_GIST_ID
+    try:
+        gists = _github_api("GET", "/gists?per_page=30") or []
+        for g in gists:
+            if g.get("description") == BACKUP_GIST_DESC:
+                BACKUP_GIST_ID = g.get("id", "")
+                return BACKUP_GIST_ID
+        created = _github_api("POST", "/gists", {
+            "description": BACKUP_GIST_DESC,
+            "public": False,
+            "files": {"bot_backup.json": {"content": "{}"}},
+        })
+        if created and created.get("id"):
+            BACKUP_GIST_ID = created["id"]
+            return BACKUP_GIST_ID
+    except Exception as exc:
+        logger.warning("Backup gist lookup failed: %s", exc)
+    return None
+
+
+def restore_state_from_gist():
+    """Restores wa_auth_session and current_menu.xlsx from private GitHub Gist on startup."""
+    if not GITHUB_TOKEN:
+        return
+    try:
+        gist_id = find_or_create_backup_gist()
+        if not gist_id:
+            return
+        gist = _github_api("GET", f"/gists/{gist_id}") or {}
+        files = gist.get("files", {})
+        raw_content = files.get("bot_backup.json", {}).get("content", "{}")
+        bundle = json.loads(raw_content) if raw_content else {}
+        session_files = bundle.get("wa_auth_session", {})
+        if session_files:
+            os.makedirs("./wa_auth_session", exist_ok=True)
+            for fname, b64_val in session_files.items():
+                safe_name = os.path.basename(fname)
+                with open(os.path.join("./wa_auth_session", safe_name), "wb") as f:
+                    f.write(base64.b64decode(b64_val))
+            add_bridge_log(f"☁️ Restored WhatsApp session ({len(session_files)} files) from GitHub backup")
+        menu_b64 = bundle.get("current_menu_xlsx_b64")
+        if menu_b64:
+            with open(MENU_FILE_PATH, "wb") as f:
+                f.write(base64.b64decode(menu_b64))
+            add_bridge_log("☁️ Restored latest weekly Excel menu from GitHub backup")
+    except Exception as exc:
+        add_bridge_log(f"⚠️ GitHub backup restore warning: {exc}")
+
+
+def backup_state_to_gist():
+    """Saves wa_auth_session and current_menu.xlsx to private GitHub Gist."""
+    if not GITHUB_TOKEN:
+        return
+    try:
+        gist_id = find_or_create_backup_gist()
+        if not gist_id:
+            return
+        session_files = {}
+        if os.path.isdir("./wa_auth_session"):
+            for fname in os.listdir("./wa_auth_session"):
+                fpath = os.path.join("./wa_auth_session", fname)
+                if os.path.isfile(fpath):
+                    with open(fpath, "rb") as f:
+                        session_files[fname] = base64.b64encode(f.read()).decode("ascii")
+        menu_b64 = None
+        if os.path.exists(MENU_FILE_PATH):
+            with open(MENU_FILE_PATH, "rb") as f:
+                menu_b64 = base64.b64encode(f.read()).decode("ascii")
+        bundle = {
+            "updated_at": datetime.now(TIMEZONE).isoformat(),
+            "wa_auth_session": session_files,
+            "current_menu_xlsx_b64": menu_b64,
+        }
+        _github_api("PATCH", f"/gists/{gist_id}", {
+            "files": {"bot_backup.json": {"content": json.dumps(bundle)}}
+        })
+        logger.info("Backed up WhatsApp session (%d files) to GitHub Gist", len(session_files))
+    except Exception as exc:
+        logger.warning("GitHub backup save warning: %s", exc)
+
+
+def backup_loop():
+    while True:
+        time.sleep(900)  # Back up every 15 minutes
+        with STATE_LOCK:
+            is_conn = BRIDGE_STATE["connected"]
+        if is_conn and GITHUB_TOKEN:
+            backup_state_to_gist()
+
 
 # Shared state between Python Scheduler/Web Server and the WhatsApp QR Bridge
 BRIDGE_STATE = {
@@ -1965,7 +2083,7 @@ def start_node_qr_bridge():
 
     while True:
         logger.info("Starting WhatsApp QR-Code Bridge process...")
-        add_bridge_log("🚀 Starting WhatsApp QR bridge process (v6 — Auto-Recover + Memory-Safe Excel + 'Mess Menu' Group)...")
+        add_bridge_log("🚀 Starting WhatsApp QR bridge process (v7 — Persistent Backup + Memory-Safe Excel + 'Mess Menu' Group)...")
         # Cap Node V8 heap to 220 MB so Render's 512 MB container never OOM-crashes
         proc = subprocess.Popen(["node", "--max-old-space-size=220", "wa_bridge.js"])
         with STATE_LOCK:
@@ -2091,7 +2209,7 @@ class BotWebServer(BaseHTTPRequestHandler):
             )
             status_html = f"""
             <div style="background:#dcfce7;color:#166534;padding:16px;border-radius:10px;margin-bottom:20px;">
-                <strong>🟢 Connected to WhatsApp! (v6 — Auto-Recover + Memory-Safe + "Mess Menu" Group)</strong> ({html.escape(self_jid)})<br>
+                <strong>🟢 Connected to WhatsApp! (v7 — Persistent Backup + Memory-Safe + "Mess Menu" Group)</strong> ({html.escape(self_jid)})<br>
                 {group_badge}<br>
                 <small><b>Pending in Outbox: {outbox_count}</b></small><br><br>
                 Open your <b>"Mess Menu"</b> WhatsApp group and text <code>menu</code>, <code>breakfast</code>, <code>lunch</code>, <code>snacks</code>, <code>dinner</code>, or <code>next</code>!<br><br>
@@ -2121,7 +2239,7 @@ class BotWebServer(BaseHTTPRequestHandler):
 <html>
 <head>
     <meta charset="utf-8">
-    <title>BITSoM Mess Menu WhatsApp Bot (v6)</title>
+    <title>BITSoM Mess Menu WhatsApp Bot (v7)</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
         body {{ font-family: system-ui, -apple-system, sans-serif; max-width: 680px; margin: 30px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }}
@@ -2133,10 +2251,11 @@ class BotWebServer(BaseHTTPRequestHandler):
 </head>
 <body>
     <div class="card">
-        <h2 style="margin-top:0;">🍽️ BITSoM Mess Menu Bot (v6 — Auto-Recover + Memory-Safe + "Mess Menu" Group)</h2>
+        <h2 style="margin-top:0;">🍽️ BITSoM Mess Menu Bot (v7 — Persistent Backup + Memory-Safe + "Mess Menu" Group)</h2>
         {banner}
         {status_html}
         <p><b>Daily Schedule (IST):</b> Breakfast 06:00 AM • Lunch 11:00 AM • Snacks 03:00 PM • Dinner 07:00 PM • Monday Upload Reminder 09:00 AM</p>
+        <p style="font-size:13px;color:#475569;"><b>Cloud Session Backup:</b> {"🟢 Enabled (GitHub Gist Auto-Restore)" if GITHUB_TOKEN else "⚪ Off (Set <code>GITHUB_TOKEN</code> in Render Environment to survive restarts)"}</p>
         <form method="POST" action="/upload-web" enctype="multipart/form-data" style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;">
             <b>📤 Update Menu from Browser (Optional):</b><br>
             <small>You can drop the <code>.xlsx</code> file in WhatsApp OR upload it directly here:</small><br><br>
@@ -2179,6 +2298,7 @@ class BotWebServer(BaseHTTPRequestHandler):
                     ok, info = save_and_validate_excel_bytes(uploaded_bytes)
                     if ok:
                         add_bridge_log(f"✅ Updated weekly Excel menu via web dashboard ({info})")
+                        threading.Thread(target=backup_state_to_gist, daemon=True).start()
                         self.send_response(302)
                         self.send_header("Location", "/?uploaded=1")
                         self.end_headers()
@@ -2209,6 +2329,7 @@ class BotWebServer(BaseHTTPRequestHandler):
                     BRIDGE_STATE["group_name"] = data["group_name"]
             if data.get("connected"):
                 add_bridge_log(f"Connected to WhatsApp ({data.get('self_jid')})")
+                threading.Thread(target=backup_state_to_gist, daemon=True).start()
             elif "connected" in data and not data.get("connected") and not data.get("qr_data_url"):
                 add_bridge_log("WhatsApp connection closed, reconnecting...")
 
@@ -2245,6 +2366,7 @@ class BotWebServer(BaseHTTPRequestHandler):
                 ok, info = save_and_validate_excel_bytes(raw_bytes)
                 if ok:
                     add_bridge_log(f"✅ Updated weekly Excel menu from 'Mess Menu' group ({info})")
+                    threading.Thread(target=backup_state_to_gist, daemon=True).start()
                     response_payload = {
                         "reply": (
                             f"✅ *Weekly Menu Updated!*\n"
@@ -2294,8 +2416,14 @@ def main():
         print(resolve_user_query(args.query, menu_data, datetime.now(TIMEZONE)))
         return
 
+    # Restore saved WhatsApp session & weekly menu from private GitHub Gist (if GITHUB_TOKEN is set)
+    restore_state_from_gist()
+
     # Start daily IST scheduler thread
     threading.Thread(target=scheduler_loop, daemon=True).start()
+
+    # Start periodic GitHub Gist backup thread
+    threading.Thread(target=backup_loop, daemon=True).start()
 
     # Start Node.js Baileys QR-Code bridge in background
     threading.Thread(target=start_node_qr_bridge, daemon=True).start()
