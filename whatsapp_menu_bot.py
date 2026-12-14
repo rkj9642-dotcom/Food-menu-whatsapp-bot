@@ -35,6 +35,7 @@ import threading
 import time
 import urllib.request
 import urllib.error
+import zipfile
 from datetime import datetime, date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -1024,6 +1025,23 @@ def find_or_create_backup_gist() -> str | None:
     return None
 
 
+BACKUP_LOCK = threading.Lock()
+
+
+def _read_gist_file(file_info: dict | None) -> str:
+    """Reads full content of a GitHub Gist file, fetching raw_url if truncated (>1 MB)."""
+    if not file_info:
+        return ""
+    if file_info.get("truncated") and file_info.get("raw_url"):
+        req = urllib.request.Request(file_info["raw_url"], method="GET")
+        if GITHUB_TOKEN:
+            req.add_header("Authorization", f"Bearer {GITHUB_TOKEN}")
+        req.add_header("User-Agent", "BITSoM-Menu-Bot")
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.read().decode("utf-8")
+    return file_info.get("content", "") or ""
+
+
 def restore_state_from_gist():
     """Restores wa_auth_session and current_menu.xlsx from private GitHub Gist on startup."""
     if not GITHUB_TOKEN:
@@ -1034,55 +1052,89 @@ def restore_state_from_gist():
             return
         gist = _github_api("GET", f"/gists/{gist_id}") or {}
         files = gist.get("files", {})
-        raw_content = files.get("bot_backup.json", {}).get("content", "{}")
-        bundle = json.loads(raw_content) if raw_content else {}
-        session_files = bundle.get("wa_auth_session", {})
-        if session_files:
+
+        restored_session = False
+        restored_menu = False
+
+        # New compressed format (v7.1+): separate zip.b64 for session + menu_backup.b64 for Excel
+        sess_b64 = _read_gist_file(files.get("session_backup.zip.b64")).strip()
+        if sess_b64:
+            zip_bytes = base64.b64decode(sess_b64)
             os.makedirs("./wa_auth_session", exist_ok=True)
-            for fname, b64_val in session_files.items():
-                safe_name = os.path.basename(fname)
-                with open(os.path.join("./wa_auth_session", safe_name), "wb") as f:
-                    f.write(base64.b64decode(b64_val))
-            add_bridge_log(f"☁️ Restored WhatsApp session ({len(session_files)} files) from GitHub backup")
-        menu_b64 = bundle.get("current_menu_xlsx_b64")
+            count = 0
+            with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as zf:
+                for member in zf.namelist():
+                    safe_name = os.path.basename(member)
+                    if not safe_name:
+                        continue
+                    with open(os.path.join("./wa_auth_session", safe_name), "wb") as f:
+                        f.write(zf.read(member))
+                    count += 1
+            if count:
+                restored_session = True
+                add_bridge_log(f"☁️ Restored WhatsApp session ({count} files) from GitHub backup")
+
+        menu_b64 = _read_gist_file(files.get("menu_backup.b64")).strip()
         if menu_b64:
             with open(MENU_FILE_PATH, "wb") as f:
                 f.write(base64.b64decode(menu_b64))
+            restored_menu = True
             add_bridge_log("☁️ Restored latest weekly Excel menu from GitHub backup")
+
+        # Fallback for legacy bot_backup.json (using raw_url if >1 MB)
+        if not restored_session and "bot_backup.json" in files:
+            raw_content = _read_gist_file(files.get("bot_backup.json"))
+            bundle = json.loads(raw_content) if raw_content else {}
+            session_files = bundle.get("wa_auth_session", {})
+            if session_files:
+                os.makedirs("./wa_auth_session", exist_ok=True)
+                for fname, b64_val in session_files.items():
+                    safe_name = os.path.basename(fname)
+                    with open(os.path.join("./wa_auth_session", safe_name), "wb") as f:
+                        f.write(base64.b64decode(b64_val))
+                add_bridge_log(f"☁️ Restored WhatsApp session ({len(session_files)} files) from GitHub backup")
+            if not restored_menu and bundle.get("current_menu_xlsx_b64"):
+                with open(MENU_FILE_PATH, "wb") as f:
+                    f.write(base64.b64decode(bundle["current_menu_xlsx_b64"]))
+                add_bridge_log("☁️ Restored latest weekly Excel menu from GitHub backup")
     except Exception as exc:
         add_bridge_log(f"⚠️ GitHub backup restore warning: {exc}")
 
 
 def backup_state_to_gist():
-    """Saves wa_auth_session and current_menu.xlsx to private GitHub Gist."""
+    """Saves compressed wa_auth_session and current_menu.xlsx to private GitHub Gist."""
     if not GITHUB_TOKEN:
         return
-    try:
-        gist_id = find_or_create_backup_gist()
-        if not gist_id:
-            return
-        session_files = {}
-        if os.path.isdir("./wa_auth_session"):
-            for fname in os.listdir("./wa_auth_session"):
-                fpath = os.path.join("./wa_auth_session", fname)
-                if os.path.isfile(fpath):
-                    with open(fpath, "rb") as f:
-                        session_files[fname] = base64.b64encode(f.read()).decode("ascii")
-        menu_b64 = None
-        if os.path.exists(MENU_FILE_PATH):
-            with open(MENU_FILE_PATH, "rb") as f:
-                menu_b64 = base64.b64encode(f.read()).decode("ascii")
-        bundle = {
-            "updated_at": datetime.now(TIMEZONE).isoformat(),
-            "wa_auth_session": session_files,
-            "current_menu_xlsx_b64": menu_b64,
-        }
-        _github_api("PATCH", f"/gists/{gist_id}", {
-            "files": {"bot_backup.json": {"content": json.dumps(bundle)}}
-        })
-        logger.info("Backed up WhatsApp session (%d files) to GitHub Gist", len(session_files))
-    except Exception as exc:
-        logger.warning("GitHub backup save warning: %s", exc)
+    with BACKUP_LOCK:
+        try:
+            gist_id = find_or_create_backup_gist()
+            if not gist_id:
+                return
+            gist_files = {
+                "bot_backup.json": {"content": json.dumps({"updated_at": datetime.now(TIMEZONE).isoformat()})}
+            }
+            file_count = 0
+            if os.path.isdir("./wa_auth_session"):
+                buf = io.BytesIO()
+                with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                    for fname in os.listdir("./wa_auth_session"):
+                        fpath = os.path.join("./wa_auth_session", fname)
+                        if os.path.isfile(fpath):
+                            zf.write(fpath, arcname=fname)
+                            file_count += 1
+                if file_count > 0:
+                    gist_files["session_backup.zip.b64"] = {
+                        "content": base64.b64encode(buf.getvalue()).decode("ascii")
+                    }
+            if os.path.exists(MENU_FILE_PATH):
+                with open(MENU_FILE_PATH, "rb") as f:
+                    gist_files["menu_backup.b64"] = {
+                        "content": base64.b64encode(f.read()).decode("ascii")
+                    }
+            _github_api("PATCH", f"/gists/{gist_id}", {"files": gist_files})
+            logger.info("Backed up WhatsApp session (%d files) to GitHub Gist", file_count)
+        except Exception as exc:
+            logger.warning("GitHub backup save warning: %s", exc)
 
 
 def backup_loop():
