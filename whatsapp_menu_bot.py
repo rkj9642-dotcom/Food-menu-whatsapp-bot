@@ -1641,21 +1641,52 @@ def queue_whatsapp_message(text: str):
 # ---------------------------------------------------------------------------
 # Background Daily Meal Scheduler (6 AM, 11 AM, 3 PM, 7 PM IST + Monday Reminder)
 # ---------------------------------------------------------------------------
+SENT_LOG_FILE = "sent_log.json"
+GRACE_WINDOW_MINUTES = 20
+
+
+def _hm_to_minutes(hm: str) -> int:
+    h, m = hm.split(":")
+    return int(h) * 60 + int(m)
+
+
+def _load_sent_log() -> set[tuple[str, str]]:
+    try:
+        if os.path.exists(SENT_LOG_FILE):
+            with open(SENT_LOG_FILE, "r", encoding="utf-8") as f:
+                items = json.load(f)
+            return {(str(a), str(b)) for a, b in items}
+    except Exception:
+        pass
+    return set()
+
+
+def _save_sent_log(sent_log: set[tuple[str, str]], today_str: str):
+    try:
+        pruned = [[d, k] for (d, k) in sent_log if d == today_str]
+        with open(SENT_LOG_FILE, "w", encoding="utf-8") as f:
+            json.dump(pruned, f)
+    except Exception:
+        pass
+
+
 def scheduler_loop():
-    sent_log = set()
-    logger.info("Scheduler active in %s: %s", TIMEZONE, MEAL_SCHEDULE)
+    sent_log = _load_sent_log()
+    logger.info("Scheduler active in %s: %s (grace=%dm)", TIMEZONE, MEAL_SCHEDULE, GRACE_WINDOW_MINUTES)
 
     while True:
         now_ist = datetime.now(TIMEZONE)
-        current_hm = now_ist.strftime("%H:%M")
+        now_mins = now_ist.hour * 60 + now_ist.minute
         today_str = now_ist.strftime("%Y-%m-%d")
         day_key = DAYS_ORDER[now_ist.weekday()]
 
-        # 1. Monday 9:00 AM Upload Reminder if the active menu is outdated
-        if day_key == "MONDAY" and current_hm == MONDAY_REMINDER_TIME:
+        # 1. Monday 9:00 AM Upload Reminder (with 20-min catch-up grace window)
+        rem_mins = _hm_to_minutes(MONDAY_REMINDER_TIME)
+        if day_key == "MONDAY" and 0 <= (now_mins - rem_mins) <= GRACE_WINDOW_MINUTES:
             rem_key = (today_str, "monday_reminder")
             if rem_key not in sent_log:
                 sent_log.add(rem_key)
+                _save_sent_log(sent_log, today_str)
                 menu_data = get_active_menu_data()
                 if is_menu_outdated(menu_data, now_ist.date()):
                     queue_whatsapp_message(
@@ -1664,11 +1695,13 @@ def scheduler_loop():
                         "*Mess Menu* group so I can update your daily alerts!"
                     )
 
-        # 2. Scheduled Meal Texts (06:00, 11:00, 15:00, 19:00 IST)
+        # 2. Scheduled Meal Texts (06:00, 11:00, 15:00, 19:00 IST, with 20-min catch-up grace window)
         for meal_type, target_hm in MEAL_SCHEDULE.items():
             key = (today_str, meal_type)
-            if current_hm == target_hm and key not in sent_log:
+            target_mins = _hm_to_minutes(target_hm)
+            if 0 <= (now_mins - target_mins) <= GRACE_WINDOW_MINUTES and key not in sent_log:
                 sent_log.add(key)
+                _save_sent_log(sent_log, today_str)
                 try:
                     menu_data = get_active_menu_data()
                     msg = format_meal_message(menu_data, day_key, meal_type)
@@ -2172,6 +2205,11 @@ def save_and_validate_excel_bytes(raw_bytes: bytes) -> tuple[bool, str]:
 class BotWebServer(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         return  # Keep console logs clean
+
+    def do_HEAD(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.end_headers()
 
     def do_GET(self):
         if self.path == "/health":
