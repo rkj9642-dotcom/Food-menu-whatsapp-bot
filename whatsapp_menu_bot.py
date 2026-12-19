@@ -24,6 +24,7 @@ import base64
 from email.parser import BytesParser
 from email.policy import default as email_default_policy
 import gc
+import hashlib
 import html
 import io
 import json
@@ -1101,45 +1102,65 @@ def restore_state_from_gist():
         add_bridge_log(f"⚠️ GitHub backup restore warning: {exc}")
 
 
-def backup_state_to_gist():
-    """Saves compressed wa_auth_session and current_menu.xlsx to private GitHub Gist."""
+_LAST_BACKUP_HASHES = {"session": None, "menu": None}
+
+
+def backup_state_to_gist(force: bool = False):
+    """Saves compressed wa_auth_session and current_menu.xlsx ONLY when changed (saves Render bandwidth)."""
     if not GITHUB_TOKEN:
         return
     with BACKUP_LOCK:
         try:
-            gist_id = find_or_create_backup_gist()
-            if not gist_id:
-                return
-            gist_files = {
-                "bot_backup.json": {"content": json.dumps({"updated_at": datetime.now(TIMEZONE).isoformat()})}
-            }
+            gist_files = {}
             file_count = 0
+            new_hashes = dict(_LAST_BACKUP_HASHES)
+
             if os.path.isdir("./wa_auth_session"):
                 buf = io.BytesIO()
                 with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-                    for fname in os.listdir("./wa_auth_session"):
+                    for fname in sorted(os.listdir("./wa_auth_session")):
                         fpath = os.path.join("./wa_auth_session", fname)
                         if os.path.isfile(fpath):
                             zf.write(fpath, arcname=fname)
                             file_count += 1
                 if file_count > 0:
-                    gist_files["session_backup.zip.b64"] = {
-                        "content": base64.b64encode(buf.getvalue()).decode("ascii")
-                    }
+                    zip_bytes = buf.getvalue()
+                    sess_hash = hashlib.sha256(zip_bytes).hexdigest()
+                    if force or sess_hash != _LAST_BACKUP_HASHES["session"]:
+                        gist_files["session_backup.zip.b64"] = {
+                            "content": base64.b64encode(zip_bytes).decode("ascii")
+                        }
+                        new_hashes["session"] = sess_hash
+
             if os.path.exists(MENU_FILE_PATH):
                 with open(MENU_FILE_PATH, "rb") as f:
+                    menu_bytes = f.read()
+                menu_hash = hashlib.sha256(menu_bytes).hexdigest()
+                if force or menu_hash != _LAST_BACKUP_HASHES["menu"]:
                     gist_files["menu_backup.b64"] = {
-                        "content": base64.b64encode(f.read()).decode("ascii")
+                        "content": base64.b64encode(menu_bytes).decode("ascii")
                     }
+                    new_hashes["menu"] = menu_hash
+
+            if not gist_files:
+                return  # Nothing changed — skip upload to save bandwidth
+
+            gist_id = find_or_create_backup_gist()
+            if not gist_id:
+                return
+            gist_files["bot_backup.json"] = {
+                "content": json.dumps({"updated_at": datetime.now(TIMEZONE).isoformat()})
+            }
             _github_api("PATCH", f"/gists/{gist_id}", {"files": gist_files})
-            logger.info("Backed up WhatsApp session (%d files) to GitHub Gist", file_count)
+            _LAST_BACKUP_HASHES.update(new_hashes)
+            logger.info("Backed up changed files (%s) to GitHub Gist", ", ".join(k for k in gist_files if k != "bot_backup.json"))
         except Exception as exc:
             logger.warning("GitHub backup save warning: %s", exc)
 
 
 def backup_loop():
     while True:
-        time.sleep(900)  # Back up every 15 minutes
+        time.sleep(21600)  # Check every 6 hours (only uploads if changed)
         with STATE_LOCK:
             is_conn = BRIDGE_STATE["connected"]
         if is_conn and GITHUB_TOKEN:
